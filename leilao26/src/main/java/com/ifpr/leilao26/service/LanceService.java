@@ -62,6 +62,10 @@ public class LanceService {
         return repo.findByLeilaoIdOrderByValorLanceDescDataHoraAsc(leilaoId);
     }
 
+    public List<Lance> buscarRecentesPorLeilao(Long leilaoId) {
+        return repo.findTop10ByLeilaoIdOrderByDataHoraDescIdDesc(leilaoId);
+    }
+
     public List<Lance> buscarTodos(){
         return repo.findAll();
     }

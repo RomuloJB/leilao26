@@ -12,6 +12,8 @@ import com.ifpr.leilao26.model.Lance;
 public interface LanceRepository extends JpaRepository<Lance, Long>{
     List<Lance> findByLeilaoIdOrderByValorLanceDescDataHoraAsc(Long leilaoId);
 
+    List<Lance> findTop10ByLeilaoIdOrderByDataHoraDescIdDesc(Long leilaoId);
+
     Optional<Lance> findFirstByLeilaoIdOrderByValorLanceDesc(Long leilaoId);
 
     boolean existsByPessoaId(Long pessoaId);

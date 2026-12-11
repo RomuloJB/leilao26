@@ -41,6 +41,11 @@ public class LanceController {
         return serv.buscarPorLeilao(leilaoId).stream().map(LanceResponseDTO::from).toList();
     }
 
+    @GetMapping("/buscar/leilao/{leilaoId}/recentes")
+    public List<LanceResponseDTO> buscarRecentesPorLeilao(@PathVariable Long leilaoId) {
+        return serv.buscarRecentesPorLeilao(leilaoId).stream().map(LanceResponseDTO::from).toList();
+    }
+
     @GetMapping("/buscar")
     public List<LanceResponseDTO> buscarTodos(){
         return serv.buscarTodos().stream().map(LanceResponseDTO::from).toList();
