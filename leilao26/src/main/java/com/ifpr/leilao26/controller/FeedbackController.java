@@ -39,8 +39,9 @@ public class FeedbackController {
 
     @PutMapping("/atualizar/{id}")
     public FeedbackResponseDTO atualizarFeedback(@Valid @RequestBody FeedbackRequestDTO dados,
-                                                 @PathVariable("id") Long id){
-        return FeedbackResponseDTO.from(serv.atualizarFeedback(id, dados));
+                                                 @PathVariable("id") Long id,
+                                                 @AuthenticationPrincipal Pessoa pessoaLogada){
+        return FeedbackResponseDTO.from(serv.atualizarFeedback(id, dados, pessoaLogada));
     }
 
     @GetMapping("/buscar")
@@ -54,8 +55,9 @@ public class FeedbackController {
     }
 
     @DeleteMapping("/excluir/{id}")
-    public ResponseEntity<Void> excluirFeedback(@PathVariable("id") Long id){
-        serv.excluirFeedback(id);
+    public ResponseEntity<Void> excluirFeedback(@PathVariable("id") Long id,
+                                                @AuthenticationPrincipal Pessoa pessoaLogada){
+        serv.excluirFeedback(id, pessoaLogada);
         return ResponseEntity.noContent().build();
     }
 }

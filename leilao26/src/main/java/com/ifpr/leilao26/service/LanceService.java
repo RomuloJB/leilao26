@@ -27,8 +27,18 @@ public class LanceService {
         Leilao leilao = leilaoRepo.findById(leilaoId)
             .orElseThrow(() -> new RecursoNaoEncontradoException("Leilão não encontrado."));
 
-        if (leilao.getStatus() == StatusLeilao.ENCERRADO || leilao.getStatus() == StatusLeilao.CANCELADO) {
-            throw new RegraNegocioException("Este leilão não está mais aceitando lances.");
+        LocalDateTime agora = LocalDateTime.now();
+
+        if (leilao.getStatus() != StatusLeilao.ABERTO) {
+            throw new RegraNegocioException("Este leilão não está aceitando lances.");
+        }
+
+        if (leilao.getDataHoraInicio() != null && agora.isBefore(leilao.getDataHoraInicio())) {
+            throw new RegraNegocioException("Este leilão ainda não começou.");
+        }
+
+        if (leilao.getDataHoraFim() != null && !agora.isBefore(leilao.getDataHoraFim())) {
+            throw new RegraNegocioException("O prazo deste leilão já terminou.");
         }
 
         if (leilao.getVendedor() != null && leilao.getVendedor().getId().equals(comprador.getId())) {
@@ -45,7 +55,7 @@ public class LanceService {
         lance.setLeilao(leilao);
         lance.setPessoa(comprador);
         lance.setValorLance(valorLance);
-        lance.setDataHora(LocalDateTime.now());
+        lance.setDataHora(agora);
         return repo.save(lance);
     }
 

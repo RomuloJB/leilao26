@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +33,8 @@ import com.ifpr.leilao26.service.LeilaoService;
 @CrossOrigin
 @RequestMapping("/imagem")
 public class ImagemController {
+    private static final String POLITICA_SEM_SCRIPT = "default-src 'none'; sandbox";
+
     @Autowired private ImagemService serv;
     @Autowired private LeilaoService leilaoServ;
 
@@ -51,11 +55,20 @@ public class ImagemController {
             throw new RecursoNaoEncontradoException("Arquivo da imagem não encontrado.");
         }
 
-        MediaType tipo = imagem.getTipoConteudo() != null
-            ? MediaType.parseMediaType(imagem.getTipoConteudo())
-            : MediaType.APPLICATION_OCTET_STREAM;
+        String tipoDetectado = serv.detectarTipoImagem(imagem.getArquivo());
+        boolean ehImagem = tipoDetectado != null;
 
-        return ResponseEntity.ok().contentType(tipo).body(imagem.getArquivo());
+        MediaType tipo = ehImagem ? MediaType.parseMediaType(tipoDetectado) : MediaType.APPLICATION_OCTET_STREAM;
+        ContentDisposition disposicao = ehImagem
+            ? ContentDisposition.inline().build()
+            : ContentDisposition.attachment().filename("arquivo").build();
+
+        return ResponseEntity.ok()
+            .contentType(tipo)
+            .header(HttpHeaders.CONTENT_DISPOSITION, disposicao.toString())
+            .header("Content-Security-Policy", POLITICA_SEM_SCRIPT)
+            .header("X-Content-Type-Options", "nosniff")
+            .body(imagem.getArquivo());
     }
 
     @GetMapping("/buscar")

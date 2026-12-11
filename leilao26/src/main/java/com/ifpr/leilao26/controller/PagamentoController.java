@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ifpr.leilao26.dto.PagamentoAtualizacaoDTO;
 import com.ifpr.leilao26.dto.PagamentoRequestDTO;
 import com.ifpr.leilao26.dto.PagamentoResponseDTO;
 import com.ifpr.leilao26.model.Pagamento;
@@ -40,33 +42,38 @@ public class PagamentoController {
     }
 
     @PutMapping("/atualizar/{id}")
-    public PagamentoResponseDTO atualizarPagamento(@Valid @RequestBody PagamentoRequestDTO dados,
+    @PreAuthorize("hasRole('ADMIN')")
+    public PagamentoResponseDTO atualizarPagamento(@Valid @RequestBody PagamentoAtualizacaoDTO dados,
                                                    @PathVariable("id") Long id){
         return PagamentoResponseDTO.from(serv.atualizarPagamento(id, dados));
     }
 
     @GetMapping("/buscar")
-    public List<PagamentoResponseDTO> buscarTodos(){
-        return paraDTO(serv.buscarTodos());
+    public List<PagamentoResponseDTO> buscarTodos(@AuthenticationPrincipal Pessoa pessoaLogada){
+        return paraDTO(serv.buscarTodos(pessoaLogada));
     }
 
     @GetMapping("/buscar/id/{id}")
-    public PagamentoResponseDTO buscarPorId(@PathVariable("id") Long id){
-        return PagamentoResponseDTO.from(serv.buscarPorId(id));
+    public PagamentoResponseDTO buscarPorId(@PathVariable("id") Long id,
+                                            @AuthenticationPrincipal Pessoa pessoaLogada){
+        return PagamentoResponseDTO.from(serv.buscarPorId(id, pessoaLogada));
     }
 
     @GetMapping("/buscar/data-hora/{dataHora}")
     public List<PagamentoResponseDTO> buscarPorDataHora(
-            @PathVariable("dataHora") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dataHora){
-        return paraDTO(serv.buscarPorDataHora(dataHora));
+            @PathVariable("dataHora") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dataHora,
+            @AuthenticationPrincipal Pessoa pessoaLogada){
+        return paraDTO(serv.buscarPorDataHora(dataHora, pessoaLogada));
     }
 
     @GetMapping("/buscar/status/{status}")
-    public List<PagamentoResponseDTO> buscarPorStatus(@PathVariable("status") String status){
-        return paraDTO(serv.buscarPorStatus(status));
+    public List<PagamentoResponseDTO> buscarPorStatus(@PathVariable("status") String status,
+                                                      @AuthenticationPrincipal Pessoa pessoaLogada){
+        return paraDTO(serv.buscarPorStatus(status, pessoaLogada));
     }
 
     @DeleteMapping("/excluir/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> excluirPagamento(@PathVariable("id") Long id){
         serv.excluirPagamento(id);
         return ResponseEntity.noContent().build();

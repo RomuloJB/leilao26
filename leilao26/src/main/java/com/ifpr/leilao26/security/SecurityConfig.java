@@ -105,6 +105,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/lance/buscar/leilao/**").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/lance/excluir/**").hasRole(ADMIN)
 
+                .requestMatchers(HttpMethod.PUT, "/pagamento/atualizar/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/pagamento/excluir/**").hasRole(ADMIN)
+
                 .requestMatchers(HttpMethod.GET, "/categoria/buscar/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/categoria/registrar").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/categoria/atualizar/**").hasRole(ADMIN)

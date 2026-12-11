@@ -10,6 +10,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.ifpr.leilao26.enums.TipoPerfil;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -71,6 +72,11 @@ public class Pessoa implements UserDetails {
         return perfis.stream()
             .map(pessoaPerfil -> new SimpleGrantedAuthority("ROLE_" + pessoaPerfil.getPerfil().getTipo().name()))
             .collect(Collectors.toList());
+    }
+
+    public boolean possuiPerfil(TipoPerfil tipo) {
+        return getAuthorities().stream()
+            .anyMatch(autoridade -> autoridade.getAuthority().equals("ROLE_" + tipo.name()));
     }
 
     @Override

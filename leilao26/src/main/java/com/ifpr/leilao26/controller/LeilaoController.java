@@ -49,7 +49,7 @@ public class LeilaoController {
                                              @PathVariable("id") Long id,
                                              @AuthenticationPrincipal Pessoa pessoaLogada) {
         verificarPermissao(serv.buscarPorId(id), pessoaLogada);
-        return LeilaoResponseDTO.from(serv.atualizarLeilao(id, dados));
+        return LeilaoResponseDTO.from(serv.atualizarLeilao(id, dados, pessoaLogada));
     }
 
     @GetMapping("/buscar")

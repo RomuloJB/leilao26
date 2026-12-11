@@ -17,4 +17,6 @@ public interface LanceRepository extends JpaRepository<Lance, Long>{
     Optional<Lance> findFirstByLeilaoIdOrderByValorLanceDesc(Long leilaoId);
 
     boolean existsByPessoaId(Long pessoaId);
+
+    boolean existsByLeilaoId(Long leilaoId);
 }

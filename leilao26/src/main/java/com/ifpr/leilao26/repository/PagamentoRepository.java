@@ -13,4 +13,10 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Long>{
     List<Pagamento> findByStatus(String status);
 
     List<Pagamento> findByDataHora(LocalDateTime dataHora);
+
+    List<Pagamento> findByPessoaId(Long pessoaId);
+
+    List<Pagamento> findByPessoaIdAndStatus(Long pessoaId, String status);
+
+    List<Pagamento> findByPessoaIdAndDataHora(Long pessoaId, LocalDateTime dataHora);
 }
