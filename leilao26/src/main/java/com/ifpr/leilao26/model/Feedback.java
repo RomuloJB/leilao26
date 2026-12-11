@@ -10,7 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Entity
@@ -22,9 +22,9 @@ public class Feedback {
 
     private String comentario;
 
-    @NotBlank 
-    @Min(value=1, message="A nota deve ser maior que 1")
-    @Max(value=5, message="A nota deve ser menor que 5")
+    @NotNull
+    @Min(value=1, message="A nota deve ser no mínimo 1")
+    @Max(value=5, message="A nota deve ser no máximo 5")
     private Integer nota;
 
     private LocalDateTime dataHora;

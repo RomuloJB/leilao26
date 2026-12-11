@@ -3,17 +3,17 @@ package com.ifpr.leilao26.security;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -24,9 +24,14 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @EnableWebSecurity
+@EnableMethodSecurity
 @Configuration
 public class SecurityConfig {
-    
+
+    private static final String ADMIN = "ADMIN";
+    private static final String COMPRADOR = "COMPRADOR";
+    private static final String VENDEDOR = "VENDEDOR";
+
     @Bean
     public BCryptPasswordEncoder bCryptPasswordEncoder(){
         return new BCryptPasswordEncoder();
@@ -38,6 +43,12 @@ public class SecurityConfig {
     @Autowired
     private UserDetailsService userDetailsService;
 
+    @Autowired
+    private ErroSegurancaHandler erroSegurancaHandler;
+
+    @Value("${app.cors.allowed-origins}")
+    private String[] origensPermitidas;
+
     @Bean
     public AuthenticationProvider authenticationProvider (){
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
@@ -45,17 +56,15 @@ public class SecurityConfig {
         return provider;
     }
 
-        @Bean
+    @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
-    
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // ajustar para a url do front em producao
-        configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:8080"));
+        configuration.setAllowedOrigins(List.of(origensPermitidas));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -71,33 +80,47 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(erroSegurancaHandler)
+                .accessDeniedHandler(erroSegurancaHandler))
             .authorizeHttpRequests(auth -> auth
-                // /auth/me precisa vir antes do /auth/** (a primeira regra que casa é a que vale)
+                .requestMatchers("/error").permitAll()
+
                 .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
                 .requestMatchers("/auth/**").permitAll()
-                .requestMatchers("/pessoa/registrar").permitAll()
+
+                .requestMatchers(HttpMethod.GET, "/pessoa/buscar").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/pessoa/buscar/id/*").authenticated()
+                .requestMatchers(HttpMethod.POST, "/pessoa/registrar").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/pessoa/atualizar/*").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/pessoa/trocar-senha").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/pessoa/excluir/*").hasRole(ADMIN)
+                .requestMatchers("/pessoa/**").hasRole(ADMIN)
+
+                .requestMatchers("/perfil/**").hasRole(ADMIN)
+                .requestMatchers("/pessoa-perfil/**").hasRole(ADMIN)
+
                 .requestMatchers(HttpMethod.GET, "/leilao/buscar/**").permitAll()
-                // COMPRADOR e VENDEDOR têm os mesmos direitos: os dois criam leilão e dão lance.
-                // Criar leilão é o que faz o COMPRADOR virar VENDEDOR (LeilaoService.criarLeilao).
-                // Editar/excluir: só o dono do leilão ou ADMIN (LeilaoController.verificarPermissao).
-                .requestMatchers(HttpMethod.POST, "/leilao/registrar").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/leilao/atualizar/**").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/leilao/excluir/**").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
-                // Lances: COMPRADOR ou VENDEDOR (ninguém dá lance no próprio leilão, regra no LanceService);
-                // histórico de um leilão é público (aparece na tela de detalhes);
-                // demais consultas pra qualquer logado; excluir só ADMIN.
-                .requestMatchers(HttpMethod.POST, "/lance/registrar").hasAnyRole("COMPRADOR", "VENDEDOR")
+                .requestMatchers(HttpMethod.POST, "/leilao/registrar").hasAnyRole(COMPRADOR, VENDEDOR, ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/leilao/atualizar/**").hasAnyRole(COMPRADOR, VENDEDOR, ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/leilao/excluir/**").hasAnyRole(COMPRADOR, VENDEDOR, ADMIN)
+
+                .requestMatchers(HttpMethod.POST, "/lance/registrar").hasAnyRole(COMPRADOR, VENDEDOR)
                 .requestMatchers(HttpMethod.GET, "/lance/buscar/leilao/**").permitAll()
-                .requestMatchers(HttpMethod.DELETE, "/lance/excluir/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/categoria/buscar/**").permitAll() // nova linha
-                .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/imagem/arquivo/**").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/lance/excluir/**").hasRole(ADMIN)
+
+                .requestMatchers(HttpMethod.PUT, "/pagamento/atualizar/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/pagamento/excluir/**").hasRole(ADMIN)
+
                 .requestMatchers(HttpMethod.GET, "/categoria/buscar/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/categoria/registrar").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/categoria/atualizar/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/categoria/excluir/**").hasRole("ADMIN")
-                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/categoria/registrar").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/categoria/atualizar/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/categoria/excluir/**").hasRole(ADMIN)
+
+                .requestMatchers(HttpMethod.GET, "/imagem/arquivo/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+
+                .requestMatchers("/admin/**").hasRole(ADMIN)
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

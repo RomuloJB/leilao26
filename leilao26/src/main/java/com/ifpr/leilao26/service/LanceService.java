@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ifpr.leilao26.enums.StatusLeilao;
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
+import com.ifpr.leilao26.exception.RegraNegocioException;
 import com.ifpr.leilao26.model.Lance;
 import com.ifpr.leilao26.model.Leilao;
 import com.ifpr.leilao26.model.Pessoa;
@@ -20,38 +22,32 @@ public class LanceService {
     @Autowired private LanceRepository repo;
     @Autowired private LeilaoRepository leilaoRepo;
 
-    /**
-     * Registra um lance do comprador logado em um leilão.
-     *
-     * Regras (todas lançam IllegalArgumentException com mensagem pro usuário):
-     *  - o leilão precisa existir e não estar ENCERRADO/CANCELADO;
-     *  - o vendedor não pode dar lance no próprio leilão;
-     *  - o valor não pode ser menor que o lance mínimo do leilão;
-     *  - se já houver lances, o novo precisa ser >= maior lance + valorIncremento.
-     */
     @Transactional
     public Lance registrarLance(Long leilaoId, Float valorLance, Pessoa comprador) {
-        if (leilaoId == null) {
-            throw new IllegalArgumentException("Informe o leilão.");
-        }
-        if (valorLance == null || valorLance <= 0) {
-            throw new IllegalArgumentException("Informe um valor de lance válido.");
-        }
-
         Leilao leilao = leilaoRepo.findById(leilaoId)
-            .orElseThrow(() -> new IllegalArgumentException("Leilão não encontrado."));
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Leilão não encontrado."));
 
-        if (leilao.getStatus() == StatusLeilao.ENCERRADO || leilao.getStatus() == StatusLeilao.CANCELADO) {
-            throw new IllegalArgumentException("Este leilão não está mais aceitando lances.");
+        LocalDateTime agora = LocalDateTime.now();
+
+        if (leilao.getStatus() != StatusLeilao.ABERTO) {
+            throw new RegraNegocioException("Este leilão não está aceitando lances.");
+        }
+
+        if (leilao.getDataHoraInicio() != null && agora.isBefore(leilao.getDataHoraInicio())) {
+            throw new RegraNegocioException("Este leilão ainda não começou.");
+        }
+
+        if (leilao.getDataHoraFim() != null && !agora.isBefore(leilao.getDataHoraFim())) {
+            throw new RegraNegocioException("O prazo deste leilão já terminou.");
         }
 
         if (leilao.getVendedor() != null && leilao.getVendedor().getId().equals(comprador.getId())) {
-            throw new IllegalArgumentException("Você não pode dar lance no seu próprio leilão.");
+            throw new RegraNegocioException("Você não pode dar lance no seu próprio leilão.");
         }
 
         Float valorMinimoPermitido = calcularValorMinimoPermitido(leilao);
         if (valorLance < valorMinimoPermitido) {
-            throw new IllegalArgumentException(
+            throw new RegraNegocioException(
                 String.format("O lance deve ser de no mínimo R$ %.2f.", valorMinimoPermitido));
         }
 
@@ -59,14 +55,10 @@ public class LanceService {
         lance.setLeilao(leilao);
         lance.setPessoa(comprador);
         lance.setValorLance(valorLance);
-        lance.setDataHora(LocalDateTime.now());
+        lance.setDataHora(agora);
         return repo.save(lance);
     }
 
-    /**
-     * Menor valor aceito para o próximo lance: o lance mínimo do leilão se ainda não houve
-     * lances, senão o maior lance atual somado ao incremento do leilão.
-     */
     public Float calcularValorMinimoPermitido(Leilao leilao) {
         Optional<Lance> maiorLance = repo.findFirstByLeilaoIdOrderByValorLanceDesc(leilao.getId());
         if (maiorLance.isEmpty()) {
@@ -80,15 +72,20 @@ public class LanceService {
         return repo.findByLeilaoIdOrderByValorLanceDescDataHoraAsc(leilaoId);
     }
 
+    public List<Lance> buscarRecentesPorLeilao(Long leilaoId) {
+        return repo.findTop10ByLeilaoIdOrderByDataHoraDescIdDesc(leilaoId);
+    }
+
     public List<Lance> buscarTodos(){
         return repo.findAll();
     }
 
     public Lance buscarPorId(Long id){
-        return repo.findById(id).orElse(null);
+        return repo.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Lance não encontrado."));
     }
 
     public void excluirLance(Long id){
-        repo.deleteById(id);
+        repo.delete(buscarPorId(id));
     }
 }

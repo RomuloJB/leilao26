@@ -18,11 +18,6 @@ import com.ifpr.leilao26.model.Categoria;
 import com.ifpr.leilao26.repository.CategoriaRepository;
 
 
-// Roda uma vez a cada subida da aplicação.
-// Com spring.jpa.hibernate.ddl-auto=create o banco é recriado do zero a cada
-// start, então isso garante que sempre existam os 3 perfis e o admin padrão.
-// Se você mudar o ddl-auto para "update" no futuro, o comportamento
-// continua correto: só cria o que ainda não existe.
 @Component
 public class DataSeeder implements CommandLineRunner {
 

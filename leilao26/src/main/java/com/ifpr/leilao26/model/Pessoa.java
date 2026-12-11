@@ -5,10 +5,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.ifpr.leilao26.enums.TipoPerfil;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -32,6 +34,7 @@ public class Pessoa implements UserDetails {
     @NotBlank
     private String email;
     @NotBlank
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String senha;
 
     private String codigoValidacao;
@@ -61,9 +64,6 @@ public class Pessoa implements UserDetails {
     @OneToMany(mappedBy = "destinatario")
     private List<Feedback> feedbackRecebido;
 
-    //metodos exigidos pela interface UserDetails (spring security
-    // Implementar UserDetails diretamente na Pessoa evita ter que manter uma classe de usuário separada: o Spring Security passa a entender a Pessoa como "o usuário autenticável" nativamente.
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         if (perfis == null) {
@@ -72,6 +72,11 @@ public class Pessoa implements UserDetails {
         return perfis.stream()
             .map(pessoaPerfil -> new SimpleGrantedAuthority("ROLE_" + pessoaPerfil.getPerfil().getTipo().name()))
             .collect(Collectors.toList());
+    }
+
+    public boolean possuiPerfil(TipoPerfil tipo) {
+        return getAuthorities().stream()
+            .anyMatch(autoridade -> autoridade.getAuthority().equals("ROLE_" + tipo.name()));
     }
 
     @Override

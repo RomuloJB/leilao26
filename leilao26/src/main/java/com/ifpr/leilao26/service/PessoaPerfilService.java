@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ifpr.leilao26.enums.TipoPerfil;
+import com.ifpr.leilao26.exception.ConflitoException;
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
+import com.ifpr.leilao26.exception.RegraNegocioException;
 import com.ifpr.leilao26.model.Perfil;
 import com.ifpr.leilao26.model.Pessoa;
 import com.ifpr.leilao26.model.PessoaPerfil;
@@ -27,25 +30,29 @@ public class PessoaPerfilService {
     private PerfilRepository perfilRepo;
 
     public List<PessoaPerfil> buscarPorPessoa(Long pessoaId) {
+        if (!pessoaRepo.existsById(pessoaId)) {
+            throw new RecursoNaoEncontradoException("Pessoa não encontrada.");
+        }
         return repo.findByPessoaId(pessoaId);
     }
 
     public List<PessoaPerfil> buscarPorPerfil(Long perfilId) {
+        if (!perfilRepo.existsById(perfilId)) {
+            throw new RecursoNaoEncontradoException("Perfil não encontrado.");
+        }
         return repo.findByPerfilId(perfilId);
     }
 
-    // Atribui um perfil (ex.: ADMIN, VENDEDOR) a uma pessoa.
-    // É essa combinação pessoa+perfil que o Spring Security vai ler
-    // para montar as "authorities" (roles) de quem está logado.
+    @Transactional
     public PessoaPerfil atribuirPerfil(Long pessoaId, Long perfilId) {
-        if (repo.existsByPessoaIdAndPerfilId(pessoaId, perfilId)) {
-            throw new IllegalStateException("Este perfil já está atribuído a esta pessoa.");
-        }
-
         Pessoa pessoa = pessoaRepo.findById(pessoaId)
-            .orElseThrow(() -> new IllegalArgumentException("Pessoa não encontrada."));
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Pessoa não encontrada."));
         Perfil perfil = perfilRepo.findById(perfilId)
-            .orElseThrow(() -> new IllegalArgumentException("Perfil não encontrado."));
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Perfil não encontrado."));
+
+        if (repo.existsByPessoaIdAndPerfilId(pessoaId, perfilId)) {
+            throw new ConflitoException("Esta pessoa já possui o perfil " + perfil.getTipo() + ".");
+        }
 
         PessoaPerfil pessoaPerfil = new PessoaPerfil();
         pessoaPerfil.setPessoa(pessoa);
@@ -53,14 +60,20 @@ public class PessoaPerfilService {
         return repo.save(pessoaPerfil);
     }
 
-    public void removerPerfil(Long id) {
-        repo.deleteById(id);
+    @Transactional
+    public void removerPerfil(Long id, Pessoa solicitante) {
+        PessoaPerfil vinculo = repo.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Vínculo de perfil não encontrado."));
+
+        boolean removendoProprioAdmin = vinculo.getPessoa().getId().equals(solicitante.getId())
+            && vinculo.getPerfil().getTipo() == TipoPerfil.ADMIN;
+        if (removendoProprioAdmin) {
+            throw new RegraNegocioException("Você não pode remover o seu próprio perfil de ADMIN.");
+        }
+
+        repo.delete(vinculo);
     }
 
-    // Chamado quando a pessoa cria um leilão: o perfil COMPRADOR (dado no cadastro)
-    // muda para VENDEDOR. Os dois perfis têm os mesmos direitos (comprar e vender);
-    // a troca só registra que a pessoa já anunciou algo.
-    // Quem já é VENDEDOR ou não tem COMPRADOR (ex.: ADMIN) fica como está.
     @Transactional
     public void tornarVendedor(Long pessoaId) {
         List<PessoaPerfil> vinculos = repo.findByPessoaId(pessoaId);

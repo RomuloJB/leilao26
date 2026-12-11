@@ -1,9 +1,14 @@
 package com.ifpr.leilao26.dto;
 
-// Corpo do POST /lance/registrar. Quem dá o lance é sempre o usuário logado (vem do token),
-// por isso não existe campo pessoaId aqui.
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 public class LanceRequestDTO {
+    @NotNull(message = "Informe o leilão.")
     private Long leilaoId;
+
+    @NotNull(message = "Informe o valor do lance.")
+    @Positive(message = "O valor do lance deve ser maior que zero.")
     private Float valorLance;
 
     public Long getLeilaoId() { return leilaoId; }

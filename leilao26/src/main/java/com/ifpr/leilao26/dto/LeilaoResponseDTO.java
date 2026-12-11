@@ -26,7 +26,6 @@ public class LeilaoResponseDTO {
     private Long vendedorId;
     private String vendedorUsername;
     private List<ImagemResponseDTO> imagens;
-    // null enquanto o leilão não tiver nenhum lance
     private Float maiorLance;
     private int totalLances;
 
@@ -38,7 +37,7 @@ public class LeilaoResponseDTO {
         dto.descricaoDetalhada = leilao.getDescricaoDetalhada();
         dto.dataHoraInicio = leilao.getDataHoraInicio();
         dto.dataHoraFim = leilao.getDataHoraFim();
-        dto.status = leilao.getStatus();
+        dto.status = leilao.statusEfetivo();
         dto.observacao = leilao.getObservacao();
         dto.valorIncremento = leilao.getValorIncremento();
         dto.lanceMinimo = leilao.getLanceMinimo();

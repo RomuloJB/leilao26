@@ -1,7 +1,12 @@
 package com.ifpr.leilao26.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class LoginRequest {
+    @NotBlank(message = "Informe o usuário.")
     private String username;
+
+    @NotBlank(message = "Informe a senha.")
     private String senha;
 
     public String getUsername() { return username; }

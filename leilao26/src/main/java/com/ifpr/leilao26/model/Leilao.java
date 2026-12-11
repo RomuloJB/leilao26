@@ -14,7 +14,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -59,8 +58,6 @@ public class Leilao {
     @ManyToOne
     private Categoria categoria;
 
-    // cascade REMOVE: ao excluir o leilão, as imagens e os lances dele vão junto
-    // (senão a FK imagem.leilao_id / lance.leilao_id barra a exclusão com erro 500).
     @JsonIgnore
     @OneToMany(mappedBy = "leilao", cascade = CascadeType.REMOVE)
     private List<Imagem> imagens;
@@ -72,4 +69,12 @@ public class Leilao {
     @JsonIgnore
     @ManyToOne
     private Pagamento pagamento;
+
+    public StatusLeilao statusEfetivo() {
+        boolean prazoEncerrado = dataHoraFim != null && !LocalDateTime.now().isBefore(dataHoraFim);
+        if (status == StatusLeilao.ABERTO && prazoEncerrado) {
+            return StatusLeilao.ENCERRADO;
+        }
+        return status;
+    }
 }

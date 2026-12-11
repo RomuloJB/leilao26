@@ -19,5 +19,4 @@ public class CategoriaResponseDTO {
         dto.icone = c.getIcone();
         return dto;
     }
-    // getters
 }
