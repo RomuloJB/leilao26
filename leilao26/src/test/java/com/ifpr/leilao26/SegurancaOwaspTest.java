@@ -250,7 +250,7 @@ class SegurancaOwaspTest {
 
         mvc.perform(put("/leilao/atualizar/" + encerrado.getId()).with(user(admin))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(corpoLeilao("ABERTO", 100f, encerrado.getDataHoraInicio(), encerrado.getDataHoraFim())))
+                .content(corpoLeilao("ABERTO", 100f, agora.minusHours(1), agora.plusDays(1))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("ABERTO"));
     }

@@ -7,6 +7,7 @@ import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,12 @@ public class LeilaoService {
     @Autowired private PessoaPerfilService pessoaPerfilService;
     @Autowired private LanceRepository lanceRepo;
 
+    @Scheduled(fixedDelay = 60_000)
+    @Transactional
+    public void encerrarLeiloesVencidos() {
+        repo.atualizarStatusDosVencidos(StatusLeilao.ABERTO, StatusLeilao.ENCERRADO, LocalDateTime.now());
+    }
+
     @Transactional
     public Leilao criarLeilao(LeilaoRequestDTO dados, Pessoa vendedor) {
         Leilao leilao = new Leilao();
@@ -49,7 +56,7 @@ public class LeilaoService {
         Leilao existente = buscarPorId(id);
         boolean admin = solicitante.possuiPerfil(TipoPerfil.ADMIN);
 
-        validarMudancaDeStatus(existente.getStatus(), dados.getStatus(), admin);
+        validarMudancaDeStatus(existente.statusEfetivo(), dados.getStatus(), admin);
         validarAlteracaoComLances(existente, dados);
 
         preencher(existente, dados);
@@ -162,7 +169,7 @@ public class LeilaoService {
     }
 
     public static boolean podeSerExcluido(Leilao leilao) {
-        StatusLeilao status = leilao.getStatus();
+        StatusLeilao status = leilao.statusEfetivo();
         return status == StatusLeilao.ENCERRADO || status == StatusLeilao.CANCELADO;
     }
 }

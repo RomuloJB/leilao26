@@ -69,4 +69,12 @@ public class Leilao {
     @JsonIgnore
     @ManyToOne
     private Pagamento pagamento;
+
+    public StatusLeilao statusEfetivo() {
+        boolean prazoEncerrado = dataHoraFim != null && !LocalDateTime.now().isBefore(dataHoraFim);
+        if (status == StatusLeilao.ABERTO && prazoEncerrado) {
+            return StatusLeilao.ENCERRADO;
+        }
+        return status;
+    }
 }
