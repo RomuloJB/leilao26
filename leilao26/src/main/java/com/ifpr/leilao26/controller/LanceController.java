@@ -23,6 +23,8 @@ import com.ifpr.leilao26.model.Lance;
 import com.ifpr.leilao26.model.Pessoa;
 import com.ifpr.leilao26.service.LanceService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @CrossOrigin
 @RequestMapping("/lance")
@@ -32,7 +34,7 @@ public class LanceController {
     // Quem pode chamar (COMPRADOR ou VENDEDOR) é definido no SecurityConfig.
     // As regras de valor mínimo/incremento/status ficam no LanceService.
     @PostMapping("/registrar")
-    public ResponseEntity<?> registrarLance(@RequestBody LanceRequestDTO request,
+    public ResponseEntity<?> registrarLance(@Valid @RequestBody LanceRequestDTO request,
                                             @AuthenticationPrincipal Pessoa pessoaLogada) {
         try {
             Lance criado = serv.registrarLance(request.getLeilaoId(), request.getValorLance(), pessoaLogada);

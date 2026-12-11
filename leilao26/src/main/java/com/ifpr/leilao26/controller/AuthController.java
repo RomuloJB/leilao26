@@ -40,6 +40,7 @@ import com.ifpr.leilao26.dto.AlterarSenhaRequest;
 import com.ifpr.leilao26.dto.RecuperarSenhaRequest;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -69,7 +70,7 @@ public class AuthController {
     private PessoaPerfilRepository pessoaPerfilRepository;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
         AuthResultado resultado;
         try {
             resultado = authService.autenticar(request);
@@ -133,14 +134,8 @@ public class AuthController {
     // primeiro leilão. COMPRADOR e VENDEDOR têm os mesmos direitos (comprar e vender).
     @PostMapping("/registrar")
     @Transactional
-    public ResponseEntity<?> registrar(@RequestBody CadastroRequest request, HttpServletResponse response) {
-        if (request.getUsername() == null || request.getUsername().isBlank()
-            || request.getEmail() == null || request.getEmail().isBlank()
-            || request.getSenha() == null || request.getSenha().isBlank()) {
-            return ResponseEntity.badRequest()
-                .body(Map.of("message", "Preencha usuário, e-mail e senha."));
-        }
-
+    public ResponseEntity<?> registrar(@Valid @RequestBody CadastroRequest request, HttpServletResponse response) {
+        // Campos obrigatórios e formato já foram checados pelo @Valid (anotações no CadastroRequest).
         if (pessoaRepository.findByUsername(request.getUsername()) != null) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", "Este nome de usuário já está em uso."));
@@ -176,11 +171,7 @@ public class AuthController {
     }
 
     @PostMapping("/recuperar-senha")
-    public ResponseEntity<Map<String, String>> recuperarSenha(@RequestBody RecuperarSenhaRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Informe o e-mail."));
-        }
-
+    public ResponseEntity<Map<String, String>> recuperarSenha(@Valid @RequestBody RecuperarSenhaRequest request) {
         try {
             pessoaService.gerarCodigoRecuperacao(request.getEmail());
         } catch (MailException e) {
@@ -195,7 +186,7 @@ public class AuthController {
     }
 
     @PostMapping("/alterar-senha")
-    public ResponseEntity<Map<String, String>> alterarSenha(@RequestBody AlterarSenhaRequest request) {
+    public ResponseEntity<Map<String, String>> alterarSenha(@Valid @RequestBody AlterarSenhaRequest request) {
         try {
             pessoaService.alterarSenhaComCodigo(request.getEmail(), request.getCodigo(), request.getNovaSenha());
             return ResponseEntity.ok(Map.of("message", "Senha alterada com sucesso."));
