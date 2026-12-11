@@ -10,4 +10,5 @@ public interface PessoaPerfilRepository extends JpaRepository<PessoaPerfil, Long
     List<PessoaPerfil> findByPessoaId(Long pessoaId);
     List<PessoaPerfil> findByPerfilId(Long perfilId);
     boolean existsByPessoaIdAndPerfilId(Long pessoaId, Long perfilId);
+    long countByPerfilId(Long perfilId);
 }

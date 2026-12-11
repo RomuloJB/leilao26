@@ -11,9 +11,6 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-// Corpo do POST /leilao/registrar e do PUT /leilao/atualizar/{id}.
-// O vendedor não vem aqui: é sempre o usuário logado (vem do token).
-// As regras espelham as do formulário NovoLeilao.jsx.
 @Data
 public class LeilaoRequestDTO {
 
@@ -34,7 +31,6 @@ public class LeilaoRequestDTO {
     @NotNull(message = "Informe a data e hora de encerramento.")
     private LocalDateTime dataHoraFim;
 
-    // Opcional: no cadastro, se não vier, o leilão nasce ABERTO; na edição, mantém o atual.
     private StatusLeilao status;
 
     @Size(max = 255, message = "A observação deve ter no máximo 255 caracteres.")

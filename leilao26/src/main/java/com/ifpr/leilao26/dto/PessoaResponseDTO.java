@@ -6,8 +6,6 @@ import com.ifpr.leilao26.model.Pessoa;
 
 import lombok.Data;
 
-// Nunca devolver a entidade Pessoa direto: ela carrega o código de recuperação de senha
-// (codigoValidacao), a foto em bytes e listas que fazem ciclo no JSON (perfis -> pessoa -> perfis...).
 @Data
 public class PessoaResponseDTO {
     private Long id;

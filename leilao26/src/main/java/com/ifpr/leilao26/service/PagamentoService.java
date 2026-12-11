@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.ifpr.leilao26.dto.PagamentoRequestDTO;
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
 import com.ifpr.leilao26.model.Pagamento;
 import com.ifpr.leilao26.model.Pessoa;
 import com.ifpr.leilao26.repository.PagamentoRepository;
@@ -24,10 +25,8 @@ public class PagamentoService {
         return repo.save(pagamento);
     }
 
-    // Quem pagou e a data do registro não mudam na edição.
     public Pagamento atualizarPagamento(Long id, PagamentoRequestDTO dados){
-        Pagamento existente = repo.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Pagamento não encontrado."));
+        Pagamento existente = buscarPorId(id);
         existente.setValor(dados.getValor());
         existente.setStatus(dados.getStatus());
         return repo.save(existente);
@@ -38,7 +37,8 @@ public class PagamentoService {
     }
 
     public Pagamento buscarPorId(Long id){
-        return repo.findById(id).orElse(null);
+        return repo.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Pagamento não encontrado."));
     }
 
     public List<Pagamento> buscarPorDataHora(LocalDateTime dataHora){
@@ -50,6 +50,6 @@ public class PagamentoService {
     }
 
     public void excluirPagamento(Long id){
-        repo.deleteById(id);
+        repo.delete(buscarPorId(id));
     }
 }

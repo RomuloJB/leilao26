@@ -10,8 +10,6 @@ import org.springframework.stereotype.Repository;
 import com.ifpr.leilao26.enums.StatusLeilao;
 import com.ifpr.leilao26.model.Leilao;
 
-// JpaSpecificationExecutor: permite a busca com filtros combinados (ver LeilaoSpecifications).
-// As buscas por um único campo devolvem List porque vários leilões podem ter o mesmo valor.
 @Repository
 public interface LeilaoRepository extends JpaRepository<Leilao, Long>, JpaSpecificationExecutor<Leilao> {
     List<Leilao> findByTituloContainingIgnoreCase(String titulo);
@@ -25,4 +23,8 @@ public interface LeilaoRepository extends JpaRepository<Leilao, Long>, JpaSpecif
     List<Leilao> findByValorIncremento(Float valorIncremento);
 
     List<Leilao> findByLanceMinimo(Float lanceMinimo);
+
+    boolean existsByVendedorId(Long vendedorId);
+
+    boolean existsByCategoriaId(Long categoriaId);
 }

@@ -10,6 +10,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,9 +23,14 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @EnableWebSecurity
+@EnableMethodSecurity
 @Configuration
 public class SecurityConfig {
-    
+
+    private static final String ADMIN = "ADMIN";
+    private static final String COMPRADOR = "COMPRADOR";
+    private static final String VENDEDOR = "VENDEDOR";
+
     @Bean
     public BCryptPasswordEncoder bCryptPasswordEncoder(){
         return new BCryptPasswordEncoder();
@@ -35,6 +41,9 @@ public class SecurityConfig {
 
     @Autowired
     private UserDetailsService userDetailsService;
+
+    @Autowired
+    private ErroSegurancaHandler erroSegurancaHandler;
 
     @Bean
     public AuthenticationProvider authenticationProvider (){
@@ -48,11 +57,9 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // ajustar para a url do front em producao
         configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:8080"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
@@ -69,29 +76,44 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(erroSegurancaHandler)
+                .accessDeniedHandler(erroSegurancaHandler))
             .authorizeHttpRequests(auth -> auth
-                // /auth/me precisa vir antes do /auth/** (a primeira regra que casa é a que vale)
+                .requestMatchers("/error").permitAll()
+
                 .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
                 .requestMatchers("/auth/**").permitAll()
-                .requestMatchers("/pessoa/registrar").permitAll()
+
+                .requestMatchers(HttpMethod.GET, "/pessoa/buscar").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/pessoa/buscar/id/*").authenticated()
+                .requestMatchers(HttpMethod.POST, "/pessoa/registrar").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/pessoa/atualizar/*").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/pessoa/trocar-senha").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/pessoa/excluir/*").hasRole(ADMIN)
+                .requestMatchers("/pessoa/**").hasRole(ADMIN)
+
+                .requestMatchers("/perfil/**").hasRole(ADMIN)
+                .requestMatchers("/pessoa-perfil/**").hasRole(ADMIN)
+
                 .requestMatchers(HttpMethod.GET, "/leilao/buscar/**").permitAll()
-                //
-                .requestMatchers(HttpMethod.POST, "/leilao/registrar").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/leilao/atualizar/**").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/leilao/excluir/**").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
-                //
-                .requestMatchers(HttpMethod.POST, "/lance/registrar").hasAnyRole("COMPRADOR", "VENDEDOR")
+                .requestMatchers(HttpMethod.POST, "/leilao/registrar").hasAnyRole(COMPRADOR, VENDEDOR, ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/leilao/atualizar/**").hasAnyRole(COMPRADOR, VENDEDOR, ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/leilao/excluir/**").hasAnyRole(COMPRADOR, VENDEDOR, ADMIN)
+
+                .requestMatchers(HttpMethod.POST, "/lance/registrar").hasAnyRole(COMPRADOR, VENDEDOR)
                 .requestMatchers(HttpMethod.GET, "/lance/buscar/leilao/**").permitAll()
-                .requestMatchers(HttpMethod.DELETE, "/lance/excluir/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/lance/excluir/**").hasRole(ADMIN)
+
                 .requestMatchers(HttpMethod.GET, "/categoria/buscar/**").permitAll()
-                .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/categoria/registrar").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/categoria/atualizar/**").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/categoria/excluir/**").hasRole(ADMIN)
+
                 .requestMatchers(HttpMethod.GET, "/imagem/arquivo/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/categoria/buscar/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/categoria/registrar").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/categoria/atualizar/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/categoria/excluir/**").hasRole("ADMIN")
-                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+
+                .requestMatchers("/admin/**").hasRole(ADMIN)
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

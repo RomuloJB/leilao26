@@ -10,6 +10,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
+import com.ifpr.leilao26.exception.RegraNegocioException;
 import com.ifpr.leilao26.model.Imagem;
 import com.ifpr.leilao26.model.Leilao;
 import com.ifpr.leilao26.model.Pessoa;
@@ -25,11 +27,11 @@ public class ImagemService {
 
     public Imagem salvarImagem(MultipartFile arquivo, Long leilaoId) throws IOException {
         if (arquivo == null || arquivo.isEmpty()) {
-            throw new IllegalArgumentException("Selecione um arquivo de imagem.");
+            throw new RegraNegocioException("Selecione um arquivo de imagem.");
         }
 
         Leilao leilao = leilaoRepo.findById(leilaoId)
-            .orElseThrow(() -> new IllegalArgumentException("Leilão não encontrado."));
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Leilão não encontrado."));
 
         Imagem imagem = new Imagem();
         imagem.setNomeImagem(arquivo.getOriginalFilename());
@@ -51,7 +53,8 @@ public class ImagemService {
     }
 
     public Imagem buscarPorId(Long id) {
-        return repo.findById(id).orElse(null);
+        return repo.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Imagem não encontrada."));
     }
 
     public void excluirImagem(Long id) {

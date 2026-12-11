@@ -16,9 +16,6 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        // findByUsernameComPerfis já vem com JOIN FETCH dos perfis/perfil.
-        // Isso evita LazyInitializationException quando Pessoa.getAuthorities()
-        // percorre a lista de perfis fora de uma transação aberta.
         return repo.findByUsernameComPerfis(username)
             .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado: " + username));
     }

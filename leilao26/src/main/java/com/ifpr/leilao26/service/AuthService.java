@@ -30,9 +30,6 @@ public class AuthService {
     @Autowired
     private PessoaRepository pessoaRepository;
 
-    // authenticate chama o loadUserByUsername do CustomUserDetailsService e compara a senha com BCrypt.
-    // Se a senha estiver errada (ou a conta desativada), lança AuthenticationException,
-    // que o AuthController transforma em 401.
     public AuthResultado autenticar(LoginRequest request) {
         authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(request.getUsername(), request.getSenha()));
@@ -40,18 +37,13 @@ public class AuthService {
         return iniciarSessao(pessoa);
     }
 
-    // Cria o refresh token e o access token de uma pessoa já autenticada.
-    // Usado no login e no cadastro (que já deixa o usuário logado).
     public AuthResultado iniciarSessao(Pessoa pessoa) {
         RefreshToken refreshToken = refreshTokenService.criar(pessoa);
         return montarResultado(pessoa, refreshToken);
     }
 
-    // Não pede senha: confia no refresh token válido, rotaciona (revoga o antigo e cria um novo)
-    // e gera um access token novo.
     public AuthResultado renovar(String refreshTokenRecebido) {
         RefreshToken valido = refreshTokenService.validar(refreshTokenRecebido);
-        // busca de novo com os perfis: eles podem ter mudado (ex.: COMPRADOR virou VENDEDOR)
         Pessoa pessoa = buscarComPerfis(valido.getPessoa().getUsername());
         if (!pessoa.isEnabled()) {
             refreshTokenService.revogar(refreshTokenRecebido);

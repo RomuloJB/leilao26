@@ -6,7 +6,6 @@ import com.ifpr.leilao26.model.Feedback;
 
 import lombok.Data;
 
-// Devolve só id e username de autor/destinatário, nunca a entidade Pessoa inteira.
 @Data
 public class FeedbackResponseDTO {
     private Long id;

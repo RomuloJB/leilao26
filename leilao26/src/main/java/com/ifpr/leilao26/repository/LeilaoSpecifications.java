@@ -11,8 +11,6 @@ import com.ifpr.leilao26.model.Leilao;
 
 import jakarta.persistence.criteria.Predicate;
 
-// Monta a consulta de leilões a partir dos filtros que vieram preenchidos.
-// Cada filtro vira uma condição do WHERE; filtro vazio não entra na consulta.
 public final class LeilaoSpecifications {
 
     private LeilaoSpecifications() {}
@@ -42,7 +40,6 @@ public final class LeilaoSpecifications {
             }
 
             if (filtro.getDataFim() != null) {
-                // "até o dia X" inclui o dia inteiro: termina antes da 00:00 do dia seguinte
                 condicoes.add(cb.lessThan(
                     root.<LocalDateTime>get("dataHoraFim"), filtro.getDataFim().plusDays(1).atStartOfDay()));
             }

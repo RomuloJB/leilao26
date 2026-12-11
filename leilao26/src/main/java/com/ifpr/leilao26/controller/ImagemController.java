@@ -7,12 +7,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.ifpr.leilao26.dto.ImagemResponseDTO;
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
 import com.ifpr.leilao26.model.Imagem;
 import com.ifpr.leilao26.model.Leilao;
 import com.ifpr.leilao26.model.Pessoa;
@@ -28,24 +36,19 @@ public class ImagemController {
 
     @PostMapping("/upload")
     public ResponseEntity<ImagemResponseDTO> upload(@RequestParam("arquivo") MultipartFile arquivo,
-                                                      @RequestParam("leilaoId") Long leilaoId,
-                                                      @AuthenticationPrincipal Pessoa pessoaLogada) throws IOException {
-        Leilao leilao = leilaoServ.buscarPorId(leilaoId);
-        if (leilao == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Leilão não encontrado.");
-        }
-        verificarPermissao(leilao, pessoaLogada);
+                                                    @RequestParam("leilaoId") Long leilaoId,
+                                                    @AuthenticationPrincipal Pessoa pessoaLogada) throws IOException {
+        verificarPermissao(leilaoServ.buscarPorId(leilaoId), pessoaLogada);
 
         Imagem salva = serv.salvarImagem(arquivo, leilaoId);
         return ResponseEntity.status(HttpStatus.CREATED).body(ImagemResponseDTO.from(salva));
     }
 
-    // serve os bytes da imagem guardados no banco — usado no src="" do <img>
     @GetMapping("/arquivo/{id}")
     public ResponseEntity<byte[]> baixarArquivo(@PathVariable Long id) {
         Imagem imagem = serv.buscarPorId(id);
-        if (imagem == null || imagem.getArquivo() == null) {
-            return ResponseEntity.notFound().build();
+        if (imagem.getArquivo() == null) {
+            throw new RecursoNaoEncontradoException("Arquivo da imagem não encontrado.");
         }
 
         MediaType tipo = imagem.getTipoConteudo() != null
@@ -66,11 +69,12 @@ public class ImagemController {
     }
 
     @DeleteMapping("/excluir/{id}")
-    public void excluirImagem(@PathVariable("id") Long id, @AuthenticationPrincipal Pessoa pessoaLogada){
+    public ResponseEntity<Void> excluirImagem(@PathVariable("id") Long id,
+                                              @AuthenticationPrincipal Pessoa pessoaLogada){
         Imagem imagem = serv.buscarPorId(id);
-        if (imagem == null) return;
         verificarPermissao(imagem.getLeilao(), pessoaLogada);
         serv.excluirImagem(id);
+        return ResponseEntity.noContent().build();
     }
 
     private void verificarPermissao(Leilao leilao, Pessoa pessoaLogada) {
@@ -80,8 +84,7 @@ public class ImagemController {
             .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
         if (!isDono && !isAdmin) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "Você não tem permissão para alterar as imagens deste leilão.");
+            throw new AccessDeniedException("Você não tem permissão para alterar as imagens deste leilão.");
         }
     }
 }

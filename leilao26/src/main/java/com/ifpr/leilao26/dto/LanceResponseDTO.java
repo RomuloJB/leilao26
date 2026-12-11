@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 import com.ifpr.leilao26.model.Lance;
 
-// Nunca devolver a entidade Lance direto: ela carrega Pessoa (com hash de senha) e Leilao inteiros.
 public class LanceResponseDTO {
     private Long id;
     private Float valorLance;

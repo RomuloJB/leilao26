@@ -6,7 +6,6 @@ import com.ifpr.leilao26.model.Pagamento;
 
 import lombok.Data;
 
-// Devolve só id e username de quem pagou, nunca a entidade Pessoa inteira.
 @Data
 public class PagamentoResponseDTO {
     private Long id;

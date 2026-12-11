@@ -9,4 +9,6 @@ import com.ifpr.leilao26.model.Perfil;
 
 public interface PerfilRepository extends JpaRepository<Perfil, Long> {
     Optional<Perfil> findByTipo(TipoPerfil tipo);
+    boolean existsByTipo(TipoPerfil tipo);
+    boolean existsByTipoAndIdNot(TipoPerfil tipo, Long id);
 }

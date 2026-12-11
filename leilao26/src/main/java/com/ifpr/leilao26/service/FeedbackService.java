@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.ifpr.leilao26.dto.FeedbackRequestDTO;
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
+import com.ifpr.leilao26.exception.RegraNegocioException;
 import com.ifpr.leilao26.model.Feedback;
 import com.ifpr.leilao26.model.Pessoa;
 import com.ifpr.leilao26.repository.FeedbackRepository;
@@ -25,17 +27,15 @@ public class FeedbackService {
         return repo.save(feedback);
     }
 
-    // Autor e data original não mudam na edição.
     public Feedback atualizarFeedback(Long id, FeedbackRequestDTO dados) {
-        Feedback existente = repo.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Feedback não encontrado."));
+        Feedback existente = buscarPorId(id);
         preencher(existente, dados);
         return repo.save(existente);
     }
 
     private void preencher(Feedback feedback, FeedbackRequestDTO dados) {
         Pessoa destinatario = pessoaRepo.findById(dados.getDestinatarioId())
-            .orElseThrow(() -> new IllegalArgumentException("Pessoa avaliada não encontrada."));
+            .orElseThrow(() -> new RegraNegocioException("Pessoa avaliada não encontrada."));
 
         feedback.setDestinatario(destinatario);
         feedback.setNota(dados.getNota());
@@ -47,10 +47,11 @@ public class FeedbackService {
     }
 
     public Feedback buscarPorId(Long id){
-        return repo.findById(id).orElse(null);
+        return repo.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Feedback não encontrado."));
     }
 
     public void excluirFeedback(Long id){
-        repo.deleteById(id);
+        repo.delete(buscarPorId(id));
     }
 }

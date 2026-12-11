@@ -1,7 +1,6 @@
 package com.ifpr.leilao26.controller;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.ifpr.leilao26.dto.FeedbackRequestDTO;
 import com.ifpr.leilao26.dto.FeedbackResponseDTO;
@@ -33,27 +31,16 @@ public class FeedbackController {
     @Autowired private FeedbackService serv;
 
     @PostMapping("/registrar")
-    public ResponseEntity<?> criarFeedback(@Valid @RequestBody FeedbackRequestDTO dados,
-                                           @AuthenticationPrincipal Pessoa pessoaLogada){
-        try {
-            Feedback criado = serv.criarFeedback(dados, pessoaLogada);
-            return ResponseEntity.status(HttpStatus.CREATED).body(FeedbackResponseDTO.from(criado));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+    public ResponseEntity<FeedbackResponseDTO> criarFeedback(@Valid @RequestBody FeedbackRequestDTO dados,
+                                                             @AuthenticationPrincipal Pessoa pessoaLogada){
+        Feedback criado = serv.criarFeedback(dados, pessoaLogada);
+        return ResponseEntity.status(HttpStatus.CREATED).body(FeedbackResponseDTO.from(criado));
     }
 
     @PutMapping("/atualizar/{id}")
-    public ResponseEntity<?> atualizarFeedback(@Valid @RequestBody FeedbackRequestDTO dados,
-                                               @PathVariable("id") Long id){
-        if (serv.buscarPorId(id) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Feedback não encontrado.");
-        }
-        try {
-            return ResponseEntity.ok(FeedbackResponseDTO.from(serv.atualizarFeedback(id, dados)));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+    public FeedbackResponseDTO atualizarFeedback(@Valid @RequestBody FeedbackRequestDTO dados,
+                                                 @PathVariable("id") Long id){
+        return FeedbackResponseDTO.from(serv.atualizarFeedback(id, dados));
     }
 
     @GetMapping("/buscar")
@@ -63,15 +50,12 @@ public class FeedbackController {
 
     @GetMapping("/buscar/id/{id}")
     public FeedbackResponseDTO buscarPorId(@PathVariable("id") Long id){
-        Feedback feedback = serv.buscarPorId(id);
-        if (feedback == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Feedback não encontrado.");
-        }
-        return FeedbackResponseDTO.from(feedback);
+        return FeedbackResponseDTO.from(serv.buscarPorId(id));
     }
 
     @DeleteMapping("/excluir/{id}")
-    public void excluirFeedback(@PathVariable("id") Long id){
+    public ResponseEntity<Void> excluirFeedback(@PathVariable("id") Long id){
         serv.excluirFeedback(id);
+        return ResponseEntity.noContent().build();
     }
 }

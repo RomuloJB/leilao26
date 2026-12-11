@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Redefinição de senha com o código recebido por e-mail (usuário não logado).
 public class AlterarSenhaRequest {
     @NotBlank(message = "Informe o e-mail.")
     @Email(message = "E-mail inválido.")

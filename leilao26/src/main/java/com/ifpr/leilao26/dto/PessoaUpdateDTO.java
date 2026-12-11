@@ -6,8 +6,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-// Corpo do PUT /pessoa/atualizar/{id}. A senha não é alterada por aqui:
-// ela tem fluxo próprio (/pessoa/trocar-senha e /auth/alterar-senha), que faz o BCrypt.
 @Data
 public class PessoaUpdateDTO {
 

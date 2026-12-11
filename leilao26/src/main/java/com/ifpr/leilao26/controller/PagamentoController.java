@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.ifpr.leilao26.dto.PagamentoRequestDTO;
 import com.ifpr.leilao26.dto.PagamentoResponseDTO;
@@ -43,9 +42,6 @@ public class PagamentoController {
     @PutMapping("/atualizar/{id}")
     public PagamentoResponseDTO atualizarPagamento(@Valid @RequestBody PagamentoRequestDTO dados,
                                                    @PathVariable("id") Long id){
-        if (serv.buscarPorId(id) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pagamento não encontrado.");
-        }
         return PagamentoResponseDTO.from(serv.atualizarPagamento(id, dados));
     }
 
@@ -56,14 +52,9 @@ public class PagamentoController {
 
     @GetMapping("/buscar/id/{id}")
     public PagamentoResponseDTO buscarPorId(@PathVariable("id") Long id){
-        Pagamento pagamento = serv.buscarPorId(id);
-        if (pagamento == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pagamento não encontrado.");
-        }
-        return PagamentoResponseDTO.from(pagamento);
+        return PagamentoResponseDTO.from(serv.buscarPorId(id));
     }
 
-    // Data e hora exatas no formato ISO, ex.: /pagamento/buscar/data-hora/2026-12-10T14:30:00
     @GetMapping("/buscar/data-hora/{dataHora}")
     public List<PagamentoResponseDTO> buscarPorDataHora(
             @PathVariable("dataHora") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dataHora){
@@ -76,8 +67,9 @@ public class PagamentoController {
     }
 
     @DeleteMapping("/excluir/{id}")
-    public void excluirPagamento(@PathVariable("id") Long id){
+    public ResponseEntity<Void> excluirPagamento(@PathVariable("id") Long id){
         serv.excluirPagamento(id);
+        return ResponseEntity.noContent().build();
     }
 
     private List<PagamentoResponseDTO> paraDTO(List<Pagamento> pagamentos) {

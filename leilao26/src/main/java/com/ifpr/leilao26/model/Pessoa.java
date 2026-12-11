@@ -63,9 +63,6 @@ public class Pessoa implements UserDetails {
     @OneToMany(mappedBy = "destinatario")
     private List<Feedback> feedbackRecebido;
 
-    //metodos exigidos pela interface UserDetails (spring security
-    // Implementar UserDetails diretamente na Pessoa evita ter que manter uma classe de usuário separada: o Spring Security passa a entender a Pessoa como "o usuário autenticável" nativamente.
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         if (perfis == null) {

@@ -10,13 +10,9 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-// Filtros de GET /leilao/buscar, vindos da query string. Todos são opcionais:
-// os que não vierem são ignorados e os demais se combinam (E). Ex.:
-//   /leilao/buscar?termo=nelore&status=ABERTO&categoriaId=1&dataInicio=2026-12-01&dataFim=2026-12-31
 @Data
 public class LeilaoFiltroDTO {
 
-    // Procura no título e na descrição, sem diferenciar maiúsculas de minúsculas.
     @Size(max = 100, message = "O termo de busca deve ter no máximo 100 caracteres.")
     private String termo;
 
@@ -24,11 +20,9 @@ public class LeilaoFiltroDTO {
 
     private Long categoriaId;
 
-    // Leilões que começam a partir deste dia (formato yyyy-MM-dd).
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dataInicio;
 
-    // Leilões que terminam até este dia, inclusive (formato yyyy-MM-dd).
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dataFim;
 

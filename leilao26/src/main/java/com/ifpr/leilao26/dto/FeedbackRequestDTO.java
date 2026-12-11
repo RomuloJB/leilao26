@@ -6,8 +6,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-// Corpo do POST /feedback/registrar e do PUT /feedback/atualizar/{id}.
-// O autor não vem aqui: é sempre o usuário logado (vem do token).
 @Data
 public class FeedbackRequestDTO {
 

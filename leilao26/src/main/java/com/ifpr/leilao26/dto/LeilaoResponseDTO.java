@@ -26,7 +26,6 @@ public class LeilaoResponseDTO {
     private Long vendedorId;
     private String vendedorUsername;
     private List<ImagemResponseDTO> imagens;
-    // null enquanto o leilão não tiver nenhum lance
     private Float maiorLance;
     private int totalLances;
 

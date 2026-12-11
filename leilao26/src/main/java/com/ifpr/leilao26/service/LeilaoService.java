@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ifpr.leilao26.dto.LeilaoFiltroDTO;
 import com.ifpr.leilao26.dto.LeilaoRequestDTO;
 import com.ifpr.leilao26.enums.StatusLeilao;
+import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
+import com.ifpr.leilao26.exception.RegraNegocioException;
 import com.ifpr.leilao26.model.Categoria;
 import com.ifpr.leilao26.model.Leilao;
 import com.ifpr.leilao26.model.Pessoa;
@@ -24,8 +26,6 @@ public class LeilaoService {
     @Autowired private CategoriaRepository categoriaRepo;
     @Autowired private PessoaPerfilService pessoaPerfilService;
 
-    // Ao criar um leilão, quem anunciou passa de COMPRADOR para VENDEDOR.
-    // Transacional: se a troca de perfil falhar, o leilão também não é salvo.
     @Transactional
     public Leilao criarLeilao(LeilaoRequestDTO dados, Pessoa vendedor) {
         Leilao leilao = new Leilao();
@@ -42,10 +42,8 @@ public class LeilaoService {
         return criado;
     }
 
-    // O vendedor não muda na edição; o status só muda se vier no corpo.
     public Leilao atualizarLeilao(Long id, LeilaoRequestDTO dados) {
-        Leilao existente = repo.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Leilão não encontrado."));
+        Leilao existente = buscarPorId(id);
 
         preencher(existente, dados);
         return repo.save(existente);
@@ -53,7 +51,7 @@ public class LeilaoService {
 
     private void preencher(Leilao leilao, LeilaoRequestDTO dados) {
         Categoria categoria = categoriaRepo.findById(dados.getCategoriaId())
-            .orElseThrow(() -> new IllegalArgumentException("Categoria não encontrada."));
+            .orElseThrow(() -> new RegraNegocioException("Categoria não encontrada."));
 
         leilao.setTitulo(dados.getTitulo());
         leilao.setDescricao(dados.getDescricao());
@@ -69,7 +67,6 @@ public class LeilaoService {
         }
     }
 
-    // Busca com filtros combinados; sem nenhum filtro, devolve todos (ordenados pelo id).
     public List<Leilao> buscar(LeilaoFiltroDTO filtro) {
         return repo.findAll(LeilaoSpecifications.comFiltros(filtro), Sort.by("id"));
     }
@@ -79,7 +76,8 @@ public class LeilaoService {
     }
 
     public Leilao buscarPorId(Long id){
-        return repo.findById(id).orElse(null);
+        return repo.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Leilão não encontrado."));
     }
 
     public List<Leilao> buscarPorTitulo(String titulo){
@@ -106,14 +104,11 @@ public class LeilaoService {
         return repo.findByLanceMinimo(lanceMinimo);
     }
 
-    // Regra: só leilão ENCERRADO ou CANCELADO pode ser excluído — vale pro ADMIN também.
-    // Quem (ADMIN / vendedor dono) pode chamar é checado no LeilaoController.verificarPermissao.
     public void excluirLeilao(Long id){
-        Leilao leilao = repo.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Leilão não encontrado."));
+        Leilao leilao = buscarPorId(id);
 
         if (!podeSerExcluido(leilao)) {
-            throw new IllegalArgumentException(
+            throw new RegraNegocioException(
                 "Só é possível excluir leilões com status ENCERRADO ou CANCELADO. "
                 + "Cancele ou encerre o leilão antes de excluí-lo.");
         }

@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Troca de senha do usuário logado (exige a senha atual).
 public class TrocarSenhaRequest {
     @NotBlank(message = "Informe a senha atual.")
     private String senhaAtual;

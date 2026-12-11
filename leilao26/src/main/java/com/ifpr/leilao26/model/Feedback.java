@@ -22,8 +22,6 @@ public class Feedback {
 
     private String comentario;
 
-    // @NotNull (e não @NotBlank): @NotBlank só vale para texto e, num Integer,
-    // fazia o Hibernate Validator lançar exceção em todo save.
     @NotNull
     @Min(value=1, message="A nota deve ser no mínimo 1")
     @Max(value=5, message="A nota deve ser no máximo 5")

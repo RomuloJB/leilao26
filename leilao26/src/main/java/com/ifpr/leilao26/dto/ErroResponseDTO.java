@@ -1,18 +1,21 @@
 package com.ifpr.leilao26.dto;
 
 import java.time.LocalDateTime;
-import java.util.Map;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-// Corpo das respostas de erro de entrada (validação, JSON mal formatado, parâmetro inválido).
-// "message" é o campo que o front já lê (error.response.data.message);
-// "erros" traz a mensagem de cada campo inválido, quando houver.
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ErroResponseDTO(
     LocalDateTime timestamp,
     int status,
+    String codigo,
     String message,
     String path,
-    Map<String, String> erros
-) {}
+    List<CampoErroDTO> campos
+) {
+    public static ErroResponseDTO de(int status, String codigo, String message, String path,
+                                     List<CampoErroDTO> campos) {
+        return new ErroResponseDTO(LocalDateTime.now(), status, codigo, message, path, campos);
+    }
+}

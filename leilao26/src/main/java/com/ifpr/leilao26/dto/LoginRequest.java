@@ -2,8 +2,6 @@ package com.ifpr.leilao26.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-// No login só se exige que os campos venham preenchidos: as regras de formato de
-// usuário e senha valem para o cadastro, e contas antigas podem não segui-las.
 public class LoginRequest {
     @NotBlank(message = "Informe o usuário.")
     private String username;

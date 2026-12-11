@@ -30,7 +30,6 @@ public class EmailService {
         contexto.setVariable("codigo", codigo);
         contexto.setVariable("validadeMinutos", validadeMinutos);
 
-        // processa o template resources/templates/recuperacaoSenha.html
         String corpoHtml = templateEngine.process("recuperacaoSenha", contexto);
 
         enviarEmailHtml(destinatario, "Recuperação de senha - Leilão26", corpoHtml);
@@ -43,10 +42,9 @@ public class EmailService {
             helper.setFrom(remetente);
             helper.setTo(destinatario);
             helper.setSubject(assunto);
-            helper.setText(corpoHtml, true); // true = conteúdo em HTML
+            helper.setText(corpoHtml, true);
             mailSender.send(mensagem);
         } catch (MessagingException e) {
-            // MailPreparationException é uma MailException, assim quem chama trata um único tipo de erro
             throw new MailPreparationException("Erro ao montar o e-mail", e);
         }
     }
