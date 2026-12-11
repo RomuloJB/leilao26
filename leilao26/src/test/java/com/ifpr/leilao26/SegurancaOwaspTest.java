@@ -256,28 +256,43 @@ class SegurancaOwaspTest {
     }
 
     @Test
-    void depoisDoPrimeiroLanceValoresEDatasFicamTravados() throws Exception {
+    void depoisDoPrimeiroLanceSoOsValoresFicamTravados() throws Exception {
         Lance lance = new Lance();
         lance.setLeilao(leilaoAberto);
         lance.setPessoa(comprador);
         lance.setValorLance(100f);
         lance.setDataHora(agora);
         lanceRepo.save(lance);
+        LocalDateTime inicio = leilaoAberto.getDataHoraInicio();
 
         mvc.perform(put("/leilao/atualizar/" + leilaoAberto.getId()).with(user(vendedor))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(corpoLeilao("ABERTO", 50f, leilaoAberto.getDataHoraInicio(), leilaoAberto.getDataHoraFim())))
-            .andExpect(status().isBadRequest());
+                .content(corpoLeilao("ABERTO", 50f, inicio, leilaoAberto.getDataHoraFim())))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(
+                "Este leilão já recebeu lances: o lance mínimo e o incremento não podem mais ser alterados."));
 
         mvc.perform(put("/leilao/atualizar/" + leilaoAberto.getId()).with(user(vendedor))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(corpoLeilao("ABERTO", 100f, leilaoAberto.getDataHoraInicio(), agora.plusDays(5))))
-            .andExpect(status().isBadRequest());
+                .content(corpoLeilao("ABERTO", 100f, inicio, agora.plusDays(5))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.dataHoraFim").value(startsWith(agora.plusDays(5).toLocalDate().toString())));
 
-        mvc.perform(put("/leilao/atualizar/" + leilaoAberto.getId()).with(user(vendedor))
+        mvc.perform(put("/leilao/atualizar/" + leilaoAberto.getId()).with(user(admin))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(corpoLeilao("ABERTO", 100f, leilaoAberto.getDataHoraInicio(), leilaoAberto.getDataHoraFim())))
+                .content(corpoLeilao("ABERTO", 100f, inicio, agora.plusDays(10))))
             .andExpect(status().isOk());
+
+        mvc.perform(put("/leilao/atualizar/" + leilaoAberto.getId()).with(user(vendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("ABERTO", 100f, agora.plusHours(1), agora.plusDays(10))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(startsWith("O início não pode ficar depois do primeiro lance")));
+
+        mvc.perform(put("/leilao/atualizar/" + leilaoAberto.getId()).with(user(outro))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("ABERTO", 100f, inicio, agora.plusDays(20))))
+            .andExpect(status().isForbidden());
     }
 
     private RequestBuilder lance(Leilao leilao) {

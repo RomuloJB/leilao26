@@ -1,9 +1,11 @@
 package com.ifpr.leilao26.service;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -18,6 +20,7 @@ import com.ifpr.leilao26.enums.TipoPerfil;
 import com.ifpr.leilao26.exception.RecursoNaoEncontradoException;
 import com.ifpr.leilao26.exception.RegraNegocioException;
 import com.ifpr.leilao26.model.Categoria;
+import com.ifpr.leilao26.model.Lance;
 import com.ifpr.leilao26.model.Leilao;
 import com.ifpr.leilao26.model.Pessoa;
 import com.ifpr.leilao26.repository.CategoriaRepository;
@@ -27,6 +30,8 @@ import com.ifpr.leilao26.repository.LeilaoSpecifications;
 
 @Service
 public class LeilaoService {
+    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+
     @Autowired private LeilaoRepository repo;
     @Autowired private CategoriaRepository categoriaRepo;
     @Autowired private PessoaPerfilService pessoaPerfilService;
@@ -55,15 +60,37 @@ public class LeilaoService {
     public Leilao atualizarLeilao(Long id, LeilaoRequestDTO dados, Pessoa solicitante) {
         Leilao existente = buscarPorId(id);
         boolean admin = solicitante.possuiPerfil(TipoPerfil.ADMIN);
+        StatusLeilao statusAtual = existente.statusEfetivo();
+        boolean prorrogacao = ehProrrogacao(existente, statusAtual, dados);
 
-        validarMudancaDeStatus(existente.statusEfetivo(), dados.getStatus(), admin);
+        if (!prorrogacao) {
+            validarMudancaDeStatus(statusAtual, dados.getStatus(), admin);
+        }
         validarAlteracaoComLances(existente, dados);
 
         preencher(existente, dados);
-        if (dados.getStatus() != null) {
+        if (prorrogacao) {
+            existente.setStatus(StatusLeilao.ABERTO);
+        } else if (dados.getStatus() != null) {
             existente.setStatus(dados.getStatus());
         }
         return repo.save(existente);
+    }
+
+    private boolean ehProrrogacao(Leilao existente, StatusLeilao statusAtual, LeilaoRequestDTO dados) {
+        boolean manteveStatusEncerrado = statusAtual == StatusLeilao.ENCERRADO
+            && (dados.getStatus() == null || dados.getStatus() == StatusLeilao.ENCERRADO);
+        boolean alterouEncerramento = !mesmoMinuto(existente.getDataHoraFim(), dados.getDataHoraFim());
+        boolean encerramentoNoFuturo = dados.getDataHoraFim().isAfter(LocalDateTime.now());
+
+        return manteveStatusEncerrado && alterouEncerramento && encerramentoNoFuturo;
+    }
+
+    private boolean mesmoMinuto(LocalDateTime atual, LocalDateTime novo) {
+        if (atual == null || novo == null) {
+            return atual == novo;
+        }
+        return atual.truncatedTo(ChronoUnit.MINUTES).equals(novo.truncatedTo(ChronoUnit.MINUTES));
     }
 
     private void validarMudancaDeStatus(StatusLeilao atual, StatusLeilao novo, boolean admin) {
@@ -82,26 +109,25 @@ public class LeilaoService {
     }
 
     private void validarAlteracaoComLances(Leilao existente, LeilaoRequestDTO dados) {
-        if (!lanceRepo.existsByLeilaoId(existente.getId())) {
+        Optional<Lance> primeiroLance = lanceRepo.findFirstByLeilaoIdOrderByDataHoraAsc(existente.getId());
+        if (primeiroLance.isEmpty()) {
             return;
         }
 
-        boolean alterouCondicoes = !Objects.equals(existente.getLanceMinimo(), dados.getLanceMinimo())
-            || !Objects.equals(existente.getValorIncremento(), dados.getValorIncremento())
-            || !mesmoMinuto(existente.getDataHoraInicio(), dados.getDataHoraInicio())
-            || !mesmoMinuto(existente.getDataHoraFim(), dados.getDataHoraFim());
+        boolean alterouValores = !Objects.equals(existente.getLanceMinimo(), dados.getLanceMinimo())
+            || !Objects.equals(existente.getValorIncremento(), dados.getValorIncremento());
 
-        if (alterouCondicoes) {
+        if (alterouValores) {
             throw new RegraNegocioException(
-                "Este leilão já recebeu lances: lance mínimo, incremento e datas não podem mais ser alterados.");
+                "Este leilão já recebeu lances: o lance mínimo e o incremento não podem mais ser alterados.");
         }
-    }
 
-    private boolean mesmoMinuto(LocalDateTime atual, LocalDateTime novo) {
-        if (atual == null || novo == null) {
-            return atual == novo;
+        LocalDateTime dataPrimeiroLance = primeiroLance.get().getDataHora();
+        if (dataPrimeiroLance != null && dados.getDataHoraInicio().isAfter(dataPrimeiroLance)) {
+            throw new RegraNegocioException(
+                "O início não pode ficar depois do primeiro lance, feito em "
+                + FORMATO_DATA.format(dataPrimeiroLance) + ".");
         }
-        return atual.truncatedTo(ChronoUnit.MINUTES).equals(novo.truncatedTo(ChronoUnit.MINUTES));
     }
 
     private void preencher(Leilao leilao, LeilaoRequestDTO dados) {

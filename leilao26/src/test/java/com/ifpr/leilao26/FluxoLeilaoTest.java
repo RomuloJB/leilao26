@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -142,6 +143,57 @@ class FluxoLeilaoTest {
 
         mvc.perform(delete("/leilao/excluir/" + noPrazo.getId()).with(user(admin)))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void prorrogarOEncerramentoParaOFuturoReabreOLeilao() throws Exception {
+        Leilao encerrado = criarLeilao(StatusLeilao.ENCERRADO, agora.minusDays(3), agora.minusDays(1));
+        Leilao vencidoAindaAbertoNoBanco = criarLeilao(StatusLeilao.ABERTO, agora.minusDays(3), agora.minusDays(1));
+
+        mvc.perform(put("/leilao/atualizar/" + encerrado.getId()).with(user(vendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("ENCERRADO", agora.minusDays(3), agora.plusDays(2))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ABERTO"));
+
+        mvc.perform(put("/leilao/atualizar/" + vencidoAindaAbertoNoBanco.getId()).with(user(admin))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("ENCERRADO", agora.minusDays(3), agora.plusDays(2))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ABERTO"));
+    }
+
+    @Test
+    void semProrrogarParaOFuturoOLeilaoContinuaFechado() throws Exception {
+        Leilao encerradoAntes = criarLeilao(StatusLeilao.ENCERRADO, agora.minusDays(1), agora.plusDays(1));
+        Leilao encerradoVencido = criarLeilao(StatusLeilao.ENCERRADO, agora.minusDays(5), agora.minusDays(3));
+        Leilao cancelado = criarLeilao(StatusLeilao.CANCELADO, agora.minusDays(3), agora.minusDays(1));
+
+        mvc.perform(put("/leilao/atualizar/" + encerradoAntes.getId()).with(user(vendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("ENCERRADO", agora.minusDays(1), agora.plusDays(1))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ENCERRADO"));
+
+        mvc.perform(put("/leilao/atualizar/" + encerradoVencido.getId()).with(user(vendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("ENCERRADO", agora.minusDays(5), agora.minusDays(2))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ENCERRADO"));
+
+        mvc.perform(put("/leilao/atualizar/" + cancelado.getId()).with(user(vendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoLeilao("CANCELADO", agora.minusDays(3), agora.plusDays(2))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("CANCELADO"));
+    }
+
+    private String corpoLeilao(String status, LocalDateTime inicio, LocalDateTime fim) {
+        return """
+            {"titulo": "Leilão de teste", "descricao": "Descrição com mais de dez caracteres",
+             "dataHoraInicio": "%s", "dataHoraFim": "%s", "status": "%s",
+             "valorIncremento": 10.0, "lanceMinimo": 100.0, "categoriaId": %d}
+            """.formatted(inicio, fim, status, categoria.getId());
     }
 
     private String login(String username) throws Exception {
